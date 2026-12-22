@@ -16,7 +16,7 @@ export const PageHeader = ({ title, subtitle, actions }: Props) => (
     sx={{ mb: 3 }}
   >
     <Box>
-      <Typography variant="h5">{title}</Typography>
+      <Typography variant="h5" component="h1">{title}</Typography>
       {subtitle && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           {subtitle}

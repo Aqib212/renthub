@@ -1,8 +1,9 @@
 import { prisma } from "../../shared/prisma";
 import { toNumberId } from "../../shared/utils/helpers";
 import { invoiceNo } from "../invoice/invoice.service";
-import { assetVehicle, unitName, unitPlace } from "../../shared/utils/asset";
+import { assetVehicle, unitName } from "../../shared/utils/asset";
 import { rawInvoiceScope } from "../../shared/scope";
+import { depositBalance } from "../../shared/utils/rental";
 
 function toNumber(val: unknown): number {
   if (val === null || val === undefined) return 0;
@@ -13,170 +14,98 @@ function toNumber(val: unknown): number {
   return Number(val);
 }
 
+const OPEN = { carriedForward: false, status: { not: "PAID" as const } };
+
 export class DashboardService {
+  /** Everything the owner dashboard shows: this month's money, open bills, deposits, the last 6 months. */
   async getOverview(orgId: string) {
-    const currentMonth = new Date().getMonth() + 1;
-    const currentYear = new Date().getFullYear();
+    const org = toNumberId(orgId);
+    const now = new Date();
+    const currentMonth = now.getMonth() + 1;
+    const currentYear = now.getFullYear();
+    // the last 6 months, oldest first, crossing the year boundary when needed
+    const last6 = Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(currentYear, currentMonth - 6 + i, 1);
+      return { month: d.getMonth() + 1, year: d.getFullYear() };
+    });
 
     const [
       totalBuildings,
       totalFlats,
       occupiedFlats,
       currentMonthStats,
-      yearlyIncome,
-      totalExpenses,
+      openDue,
+      monthExpenses,
+      depositGroups,
+      unpaid,
       latestPayments,
-      pendingInvoices,
+      collectionRows,
     ] = await Promise.all([
-      prisma.building.count({ where: { orgId: toNumberId(orgId) } }),
-      prisma.flat.count({ where: { floor: { building: { orgId: toNumberId(orgId) } } } }),
-      prisma.flat.count({
-        where: { floor: { building: { orgId: toNumberId(orgId) } }, status: "OCCUPIED" },
-      }),
+      prisma.building.count({ where: { orgId: org } }),
+      prisma.flat.count({ where: { floor: { building: { orgId: org } } } }),
+      prisma.flat.count({ where: { floor: { building: { orgId: org } }, status: "OCCUPIED" } }),
       prisma.invoice.aggregate({
-        where: { orgId: toNumberId(orgId), month: currentMonth, year: currentYear },
+        where: { orgId: org, month: currentMonth, year: currentYear },
         _sum: { totalAmount: true, paidAmount: true, dueAmount: true },
         _count: true,
       }),
-      prisma.payment.aggregate({
-        where: {
-          orgId: toNumberId(orgId),
-          date: {
-            gte: new Date(currentYear, 0, 1),
-            lt: new Date(currentYear + 1, 0, 1),
-          },
-        },
+      prisma.invoice.aggregate({ where: { orgId: org, ...OPEN }, _sum: { dueAmount: true } }),
+      prisma.expense.aggregate({
+        where: { orgId: org, date: { gte: new Date(currentYear, currentMonth - 1, 1), lt: new Date(currentYear, currentMonth, 1) } },
         _sum: { amount: true },
       }),
-      prisma.expense.aggregate({
-        where: {
-          orgId: toNumberId(orgId),
-          date: { gte: new Date(currentYear, 0, 1), lt: new Date(currentYear + 1, 0, 1) },
-        },
+      prisma.depositEntry.groupBy({
+        by: ["type"],
+        where: { agreement: { orgId: org } },
         _sum: { amount: true },
+      }),
+      // the largest open debts, whatever their month
+      prisma.invoice.findMany({
+        where: { orgId: org, ...OPEN },
+        orderBy: { dueAmount: "desc" },
+        take: 5,
+        include: {
+          flat: { select: { name: true } },
+          asset: assetVehicle,
+          tenant: { select: { firstName: true, lastName: true, phone: true } },
+        },
       }),
       prisma.payment.findMany({
-        where: { orgId: toNumberId(orgId) },
+        where: { orgId: org },
         orderBy: { date: "desc" },
         take: 5,
         include: { invoice: { select: { flat: { select: { name: true } }, asset: assetVehicle } } },
       }),
-      prisma.invoice.count({
-        where: { orgId: toNumberId(orgId), carriedForward: false, status: { in: ["PENDING", "OVERDUE", "PARTIALLY_PAID"] } },
-      }),
+      prisma.$queryRawUnsafe<any[]>(
+        `SELECT i.year as yr, i.month as mn, SUM(i.paidAmount) as col, SUM(i.dueAmount) as due
+         FROM invoices i
+         WHERE i.orgId = ? AND (i.year * 12 + i.month) >= ?${rawInvoiceScope()}
+         GROUP BY i.year, i.month`,
+        org,
+        last6[0].year * 12 + last6[0].month,
+      ),
     ]);
-
-    const vacantFlats = totalFlats - occupiedFlats;
-
-    // Monthly income from payments (last 6 months)
-    const monthlyIncomeRows = await prisma.$queryRawUnsafe<any[]>(
-      `SELECT MONTH(p.date) as mn, SUM(p.amount) as tot
-       FROM payments p
-       WHERE p.orgId = ? AND p.date >= DATE_SUB(CURRENT_DATE, INTERVAL 6 MONTH)${rawInvoiceScope() ? ` AND p.invoiceId IN (SELECT i.id FROM invoices i WHERE 1 = 1${rawInvoiceScope()})` : ""}
-       GROUP BY MONTH(p.date) ORDER BY mn ASC`,
-      toNumberId(orgId)
-    );
-
-    // Monthly collection data (current year)
-    const collectionRows = await prisma.$queryRawUnsafe<any[]>(
-      `SELECT i.month as mn, SUM(i.paidAmount) as col, SUM(i.dueAmount) as due
-       FROM invoices i
-       WHERE i.orgId = ? AND i.year = ?${rawInvoiceScope()}
-       GROUP BY i.month ORDER BY i.month ASC`,
-      toNumberId(orgId),
-      currentYear
-    );
-
-    // Outstanding by flat
-    const outstandingRows = await prisma.$queryRawUnsafe<any[]>(
-      `SELECT COALESCE(f.name, CONCAT(v.regNo, ' (', v.type, ')')) as fn, SUM(i.dueAmount) as due
-       FROM invoices i
-       LEFT JOIN flats f ON f.id = i.flatId
-       LEFT JOIN vehicles v ON v.assetId = i.assetId
-       WHERE i.orgId = ? AND i.status != 'PAID' AND i.carriedForward = false${rawInvoiceScope()}
-       GROUP BY fn ORDER BY due DESC`,
-      toNumberId(orgId)
-    );
-
-    // Invoice status breakdown
-    const invoicesByStatus = await prisma.invoice.groupBy({
-      by: ["status"],
-      where: { orgId: toNumberId(orgId), carriedForward: false },
-      _count: true,
-      _sum: { dueAmount: true },
-    });
-
-    const totalDue = invoicesByStatus.reduce(
-      (acc, curr) => (curr.status !== "PAID" ? acc + toNumber(curr._sum.dueAmount) : acc),
-      0
-    );
-
-    const collectionStats = await prisma.invoice.aggregate({
-      where: { orgId: toNumberId(orgId) },
-      _sum: { totalAmount: true, paidAmount: true },
-    });
-
-    const collectionRate =
-      toNumber(collectionStats._sum.totalAmount) > 0
-        ? (toNumber(collectionStats._sum.paidAmount) / toNumber(collectionStats._sum.totalAmount)) * 100
-        : 0;
-
-    // This month's billed amount per bill type (rent included)
-    const billTypeRows = await prisma.$queryRawUnsafe<any[]>(
-      `SELECT it.label as label, SUM(it.amount) as amt
-       FROM invoice_items it
-       JOIN invoices i ON i.id = it.invoiceId
-       WHERE i.orgId = ? AND i.month = ? AND i.year = ?${rawInvoiceScope()}
-       GROUP BY it.label ORDER BY amt DESC`,
-      toNumberId(orgId),
-      currentMonth,
-      currentYear
-    );
-
-    const unpaid = await prisma.invoice.findMany({
-      where: { orgId: toNumberId(orgId), carriedForward: false, status: { not: "PAID" } },
-      orderBy: [{ year: "desc" }, { month: "desc" }],
-      take: 8,
-      include: {
-        flat: { select: { name: true } },
-        asset: assetVehicle,
-        tenant: { select: { firstName: true, lastName: true, phone: true } },
-      },
-    });
-
-    const yearlyIncomeVal = toNumber(yearlyIncome._sum.amount);
-    const totalExpensesVal = toNumber(totalExpenses._sum.amount);
 
     return {
       stats: {
         totalBuildings,
         totalFlats,
         occupiedFlats,
-        vacantFlats,
-        vacancyRate: totalFlats > 0 ? Math.round((vacantFlats / totalFlats) * 100) : 0,
+        vacantFlats: totalFlats - occupiedFlats,
         currentMonthCollection: toNumber(currentMonthStats._sum.paidAmount),
         currentMonthTotal: toNumber(currentMonthStats._sum.totalAmount),
         currentMonthDue: toNumber(currentMonthStats._sum.dueAmount),
-        totalDue: Math.round(totalDue * 100) / 100,
-        yearlyIncome: yearlyIncomeVal,
-        totalExpenses: totalExpensesVal,
-        profit: Math.round((yearlyIncomeVal - totalExpensesVal) * 100) / 100,
-        collectionRate: Math.round(collectionRate * 100) / 100,
-        pendingInvoices,
+        totalDue: toNumber(openDue._sum.dueAmount),
+        monthExpenses: toNumber(monthExpenses._sum.amount),
+        depositsHeld: depositBalance(depositGroups.map((g) => ({ type: g.type, amount: toNumber(g._sum.amount) }))),
         totalInvoices: currentMonthStats._count,
       },
       charts: {
-        monthlyIncome: monthlyIncomeRows.map((r: any) => ({
-          month: r.mn,
-          amount: toNumber(r.tot),
-        })),
-        monthlyCollection: this.buildMonthlyCollection(collectionRows),
-        outstandingRent: outstandingRows.map((r: any) => ({
-          flatName: r.fn,
-          dueAmount: toNumber(r.due),
-        })),
+        monthlyCollection: last6.map(({ month, year }) => {
+          const r = collectionRows.find((x) => Number(x.mn) === month && Number(x.yr) === year);
+          return { month, year, collected: r ? toNumber(r.col) : 0, due: r ? toNumber(r.due) : 0 };
+        }),
       },
-      billedByType: billTypeRows.map((r: any) => ({ label: r.label, amount: toNumber(r.amt) })),
       unpaidInvoices: unpaid.map((i) => ({
         id: i.id,
         invoiceNo: invoiceNo(i),
@@ -197,18 +126,5 @@ export class DashboardService {
         transactionId: p.transactionId,
       })),
     };
-  }
-
-  private buildMonthlyCollection(rows: any[]) {
-    const result = [];
-    for (let m = 1; m <= 12; m++) {
-      const existing = rows.find((r: any) => r.mn === m);
-      result.push({
-        month: m,
-        collected: existing ? toNumber(existing.col) : 0,
-        due: existing ? toNumber(existing.due) : 0,
-      });
-    }
-    return result;
   }
 }

@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T00:00:00Z",
+  "title": "Design System: RentHub",
+  "extensions": {
+    "colorMeta": {
+      "sabuj-green": { "role": "primary", "displayName": "Sabuj Green", "canonical": "#0B5D46", "tonalRamp": ["#04241B", "#08402F", "#0B5D46", "#2F7D64", "#5C9C86", "#8FBDAD", "#C3DDD3", "#E3F0EA"] },
+      "marigold": { "role": "secondary", "displayName": "Marigold", "canonical": "#E8A317", "tonalRamp": ["#4A3205", "#7A520A", "#B07812", "#E8A317", "#EFBA4E", "#F4CF85", "#F9E4BB", "#FDF4E3"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#10231C", "tonalRamp": ["#10231C", "#1A3329", "#2A4A3D", "#55615B", "#8FA89C", "#C7D6CF", "#DDE2DE", "#F4F5F2"] },
+      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "#F4F5F2", "tonalRamp": ["#15211C", "#3A4540", "#55615B", "#8A948F", "#C9D2CC", "#DDE2DE", "#EEF1EF", "#F4F5F2"] },
+      "error-fg": { "role": "error", "displayName": "Error Red", "canonical": "#B42318", "tonalRamp": ["#3D0C08", "#6E160F", "#B42318", "#D6493E", "#E77A72", "#F1AAA5", "#F8D2CF", "#FDECEA"] }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "Page titles in PageHeader." },
+      "title": { "displayName": "Title", "purpose": "Dialog and card titles." },
+      "body": { "displayName": "Body", "purpose": "Forms, lists, descriptions." },
+      "body-small": { "displayName": "Body small", "purpose": "Table cells, secondary lines; the readable floor." },
+      "label": { "displayName": "Label", "purpose": "Uppercase table headings and sidebar group labels only." }
+    },
+    "shadows": [
+      { "name": "rest", "value": "0 1px 2px rgba(16,35,28,0.06), 0 4px 12px rgba(16,35,28,0.05)", "purpose": "Cards, table containers, stat cards." },
+      { "name": "raised", "value": "0 2px 4px rgba(16,35,28,0.08), 0 10px 24px rgba(16,35,28,0.08)", "purpose": "Hovered clickable cards, menus, popovers." },
+      { "name": "overlay", "value": "0 8px 16px rgba(16,35,28,0.10), 0 24px 48px rgba(16,35,28,0.14)", "purpose": "Dialogs and drawers." },
+      { "name": "button-lift", "value": "0 1px 2px rgba(11,93,70,0.25)", "purpose": "Primary buttons at rest." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "MUI default easing for hover and state changes." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "600px" },
+      { "name": "md", "value": "900px" },
+      { "name": "lg", "value": "1200px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a card or dialog.",
+      "html": "<button class=\"ds-btn-primary\">Save changes</button>",
+      "css": ".ds-btn-primary { font: 600 14px 'Hind Siliguri', sans-serif; background: #0B5D46; color: #fff; border: 0; border-radius: 10px; min-height: 40px; padding: 6px 16px; box-shadow: 0 1px 2px rgba(11,93,70,0.25); cursor: pointer; transition: background .2s; } .ds-btn-primary:hover { background: #08402F; } .ds-btn-primary:focus-visible { outline: 2px solid #0B5D46; outline-offset: 2px; }"
+    },
+    {
+      "name": "Outlined Button",
+      "kind": "button",
+      "refersTo": "button-outlined",
+      "description": "Secondary actions.",
+      "html": "<button class=\"ds-btn-outlined\">Export</button>",
+      "css": ".ds-btn-outlined { font: 600 14px 'Hind Siliguri', sans-serif; background: #fff; color: #0B5D46; border: 1px solid #C9D2CC; border-radius: 10px; min-height: 40px; padding: 6px 16px; cursor: pointer; transition: background .2s; } .ds-btn-outlined:hover { background: rgba(11,93,70,0.04); } .ds-btn-outlined:focus-visible { outline: 2px solid #0B5D46; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Outlined input, full width by default.",
+      "html": "<label class=\"ds-field\"><span>Phone</span><input placeholder=\"01XXXXXXXXX\"></label>",
+      "css": ".ds-field { display: grid; gap: 4px; font: 400 14px 'Hind Siliguri', sans-serif; color: #55615B; } .ds-field input { font: 400 16px 'Hind Siliguri', sans-serif; color: #15211C; background: #fff; border: 1px solid #C9D2CC; border-radius: 10px; padding: 10px 14px; } .ds-field input:hover { border-color: #15211C; } .ds-field input:focus-visible { outline: none; border: 2px solid #0B5D46; padding: 9px 13px; }"
+    },
+    {
+      "name": "Status Chips",
+      "kind": "chip",
+      "refersTo": "chip-ok",
+      "description": "Tinted pills for invoice and document status.",
+      "html": "<span class=\"ds-chip ds-ok\">Paid</span> <span class=\"ds-chip ds-warn\">Pending</span> <span class=\"ds-chip ds-err\">Overdue</span>",
+      "css": ".ds-chip { display: inline-block; font: 600 13px 'Hind Siliguri', sans-serif; padding: 3px 10px; border-radius: 999px; } .ds-ok { background: #E3F0EA; color: #0B5D46; } .ds-warn { background: #FBEFD9; color: #8A5200; } .ds-err { background: #FDECEA; color: #B42318; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Softly lifted white surface on Paper.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-label\">Collected this month</div><div class=\"ds-card-value\">৳ 1,24,500</div></div>",
+      "css": ".ds-card { background: #fff; border: 1px solid #DDE2DE; border-radius: 14px; padding: 16px; box-shadow: 0 1px 2px rgba(16,35,28,0.06), 0 4px 12px rgba(16,35,28,0.05); transition: box-shadow .2s; } .ds-card:hover { box-shadow: 0 2px 4px rgba(16,35,28,0.08), 0 10px 24px rgba(16,35,28,0.08); } .ds-card-label { font: 400 14px 'Hind Siliguri', sans-serif; color: #55615B; } .ds-card-value { font: 800 24px Manrope, sans-serif; color: #15211C; font-variant-numeric: tabular-nums; margin-top: 4px; }"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Dark ink sidebar with a marigold active item.",
+      "html": "<nav class=\"ds-nav\"><div class=\"ds-nav-group\">Money</div><a class=\"ds-nav-item ds-active\" href=\"#\">Invoices</a><a class=\"ds-nav-item\" href=\"#\">Payments</a><a class=\"ds-nav-item\" href=\"#\">Expenses</a></nav>",
+      "css": ".ds-nav { background: #10231C; padding: 12px; width: 220px; border-radius: 10px; display: grid; gap: 2px; } .ds-nav-group { font: 400 11px 'Hind Siliguri', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #8FA89C; padding: 8px 12px 4px; } .ds-nav-item { font: 400 14px 'Hind Siliguri', sans-serif; color: #C7D6CF; text-decoration: none; padding: 8px 12px; border-radius: 8px; } .ds-nav-item:hover { background: #1A3329; color: #fff; } .ds-nav-item:focus-visible { outline: 2px solid #E8A317; } .ds-active, .ds-active:hover { background: #E8A317; color: #10231C; font-weight: 600; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Sabuj Ledger",
+    "overview": "RentHub is the owner's account book, made calm and trustworthy. Sabuj is green: a deep, banknote-steady green carries every action, a dark ink-green sidebar holds the app's structure, and everything else sits on quiet paper-grey and white. One warm marigold marks where you are and what needs the owner's attention. Nothing shouts; money, dues and dates are the loudest things on any screen.\n\nThe density is moderate and readable rather than packed: many owners are older and work from a cheap Android phone, so text stays large, contrast high and tap targets generous. Surfaces are softly lifted cards on the paper background, with thin borders and gentle shadows that separate content without decoration. Bangla and English share every screen, so type and spacing must carry Bangla script comfortably.",
+    "keyCharacteristics": [
+      "Deep green for actions, marigold only for \"you are here\" and \"needs attention\".",
+      "Dark ink-green sidebar against a light paper-grey workspace.",
+      "Soft, gently lifted white cards with thin borders and rounded corners.",
+      "Tinted status chips (pale fill, strong text), never solid blocks of colour.",
+      "Manrope headings, Hind Siliguri body that renders Bangla and Latin together."
+    ],
+    "rules": [
+      { "name": "The Marigold Rule", "body": "Marigold means \"you are here\" or \"look at this\". It is never a button colour, never decoration, and appears on at most a few small elements per screen.", "section": "colors" },
+      { "name": "The Green Means Go Rule", "body": "Every primary action is Sabuj Green. One primary button per card or dialog; the rest are outlined or text buttons.", "section": "colors" },
+      { "name": "The Tinted Status Rule", "body": "Status is shown as a pale tint with strong text from the same pair. Solid red, amber or green fills are not used for status.", "section": "colors" },
+      { "name": "The Readable Floor Rule", "body": "Content text never drops below 14px (0.875rem); 12px is reserved for uppercase labels and chip text.", "section": "typography" },
+      { "name": "The Steady Numbers Rule", "body": "Amounts in tables, totals and sheets use tabular figures (font-variant-numeric: tabular-nums) and are formatted with formatBDT (৳, Bangla digits in Bangla).", "section": "typography" },
+      { "name": "The Soft Lift Rule", "body": "Every surface on Paper is lifted by the Rest shadow and outlined by a 1px Border. Shadows grow one step on hover or when something opens, never more.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do take colours only from tokens and CHIP in frontend/src/theme/index.ts.",
+      "Do use PageHeader for every page title and put page actions on its right.",
+      "Do keep one Sabuj Green primary action per card or dialog.",
+      "Do show status with tinted chips from the status pairs.",
+      "Do format money with formatBDT and dates with formatDate, in the user's language.",
+      "Do check every screen in Bangla and at phone width."
+    ],
+    "donts": [
+      "Don't use Marigold for buttons, backgrounds or decoration.",
+      "Don't use solid coloured fills for status.",
+      "Don't set content text below 14px.",
+      "Don't stack heavy or grey shadows; use only the four shadow steps.",
+      "Don't introduce new fonts, colours or radii outside this file."
+    ]
+  }
+}

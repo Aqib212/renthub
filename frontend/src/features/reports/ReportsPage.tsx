@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Box, Grid, Card, CardContent, CardActionArea, Typography, Stack, Button,
   TextField, MenuItem, Paper, Table, TableBody, TableCell, TableContainer,
@@ -34,7 +35,11 @@ const currentYear = new Date().getFullYear();
 const years = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
 
 export default function ReportsPage() {
-  const [selectedType, setSelectedType] = useState("income_expense");
+  const [params] = useSearchParams();
+  const [selectedType, setSelectedType] = useState(() => {
+    const wanted = params.get("type");
+    return REPORT_TYPES.some((r) => r.value === wanted) ? wanted! : "income_expense";
+  });
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [month, setMonth] = useState<number | undefined>(undefined);
