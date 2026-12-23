@@ -32,5 +32,9 @@ Thumbs.db
 .claude/settings.local.json
 CLAUDE.md
 
+#All md files
+*.md
+.impeccable
+
 # Docs
 docs/

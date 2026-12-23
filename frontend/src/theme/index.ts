@@ -1,4 +1,4 @@
-import { createTheme, alpha } from "@mui/material/styles";
+import { createTheme, alpha, type Theme } from "@mui/material/styles";
 
 /** "Sabuj Ledger" tokens, matching the approved mockups. */
 export const tokens = {
@@ -29,7 +29,24 @@ export const CHIP = {
 
 const heading = '"Manrope", "Hind Siliguri", sans-serif';
 
+/** The four shadow steps from DESIGN.md (Ink-tinted, never grey). */
+export const SHADOW = {
+  rest: "0 1px 2px rgba(16,35,28,0.06), 0 4px 12px rgba(16,35,28,0.05)",
+  raised: "0 2px 4px rgba(16,35,28,0.08), 0 10px 24px rgba(16,35,28,0.08)",
+  overlay: "0 8px 16px rgba(16,35,28,0.10), 0 24px 48px rgba(16,35,28,0.14)",
+  button: "0 1px 2px rgba(11,93,70,0.25)",
+};
+
+// MUI elevations → our steps: 1–7 rest/raised (menus, popovers use 8), 8–15 raised, 16+ overlay (drawers 16, dialogs 24).
+const shadows = Array.from({ length: 25 }, (_, i) =>
+  i === 0 ? "none" : i < 4 ? SHADOW.rest : i < 16 ? SHADOW.raised : SHADOW.overlay,
+) as unknown as Theme["shadows"];
+
+// Surfaces inside a dialog or another card stay flat: one lift per layer.
+const NESTED = ".MuiDialog-paper &, .MuiCard-root &";
+
 export const theme = createTheme({
+  shadows,
   palette: {
     primary: { main: tokens.green, dark: tokens.greenDark, light: "#2F7D64", contrastText: "#fff" },
     secondary: { main: tokens.marigold, contrastText: tokens.ink },
@@ -55,8 +72,12 @@ export const theme = createTheme({
   shape: { borderRadius: 10 },
   components: {
     MuiButton: {
-      defaultProps: { disableElevation: true },
-      styleOverrides: { root: { textTransform: "none", borderRadius: 10, minHeight: 40 }, outlined: { borderColor: tokens.inputBorder } },
+      styleOverrides: {
+        root: { textTransform: "none", borderRadius: 10, minHeight: 40 },
+        outlined: { borderColor: tokens.inputBorder },
+        // one gentle lift at every state instead of MUI's growing elevation
+        contained: { boxShadow: SHADOW.button, "&:hover, &:active, &.Mui-focusVisible": { boxShadow: SHADOW.button } },
+      },
     },
     MuiTextField: {
       defaultProps: { variant: "outlined", fullWidth: true },
@@ -70,10 +91,19 @@ export const theme = createTheme({
     },
     MuiCard: {
       defaultProps: { variant: "outlined" },
-      styleOverrides: { root: { borderRadius: 14, borderColor: tokens.border } },
+      styleOverrides: {
+        root: {
+          borderRadius: 14,
+          borderColor: tokens.border,
+          boxShadow: SHADOW.rest,
+          transition: "box-shadow .2s",
+          "&:has(.MuiCardActionArea-root):hover": { boxShadow: SHADOW.raised },
+          [NESTED]: { boxShadow: "none" },
+        },
+      },
     },
     MuiTableContainer: {
-      styleOverrides: { root: { border: `1px solid ${tokens.border}`, borderRadius: 14, backgroundColor: "#fff" } },
+      styleOverrides: { root: { border: `1px solid ${tokens.border}`, borderRadius: 14, backgroundColor: "#fff", boxShadow: SHADOW.rest, [NESTED]: { boxShadow: "none" } } },
     },
     MuiTableHead: {
       styleOverrides: {
